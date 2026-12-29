@@ -1,5 +1,7 @@
 name: apk
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -10,9 +12,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - run: unzip -o app.zip
-      - run: |
-          sed -i "s/applicationId 'com.finger.reels'/applicationId 'com.finger.reels2'; ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }/" app/build.gradle
       - run: curl -fL -o app/src/main/assets/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: app/build/outputs/apk/debug/app-debug.apk }
+      - run: gh release create "v${{ github.run_number }}" app/build/outputs/apk/debug/app-debug.apk --title "v${{ github.run_number }}" --notes "update" --latest
+        env:
+          GH_TOKEN: ${{ github.token }}
